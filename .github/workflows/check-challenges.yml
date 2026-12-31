@@ -1,0 +1,42 @@
+name: Check challenge.gov.bd
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python challenge_notifier.py
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
+      - name: Save state file
+        run: |
+          if [ -f seen_challenges.json ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add seen_challenges.json
+            git diff --cached --quiet || git commit -m "Update seen challenges"
+            git push
+          fi
+```[cite: 1]
+
+### What to do next
+1. **Replace** everything in `.github/workflows/check-challenges.yml` with the block above and click **Commit changes**.[cite: 1]
+   *Verification:* There should be no red squiggly error lines under any of the lines in the GitHub editor.
+2. **Add your 3 Secrets** under **Settings → Secrets and variables → Actions → New repository secret**: `SMTP_USER`, `SMTP_PASSWORD`, and `NOTIFY_EMAIL`.[cite: 1]
+   *Verification:* All three secret names appear listed under **Repository secrets**.
+3. **Test it** in the **Actions** tab by clicking **Check challenge.gov.bd → Run workflow**.
+   *Verification:* The run turns into a green checkmark after about 30–60 seconds.
